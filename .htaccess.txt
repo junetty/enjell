@@ -1,0 +1,11 @@
+<IfModule mod_rewrite.c>
+	# Matikan fitur directory listing (agar folder tidak terlihat)
+	Options -Indexes
+
+	RewriteEngine On
+
+	# Beritahu XAMPP bahwa kita berada di subfolder
+	RewriteBase /enjel/
+	RewriteCond %{REQUEST_URI} !^/enjel/public/
+	RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
