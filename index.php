@@ -2,8 +2,8 @@
 include 'config.php';
 
 // 1. Ambil Pendapatan Hari Ini
-$query_income = mysqli_query($conn, "SELECT SUM(total_harga) as total FROM transactions WHERE DATE(tanggal_transaksi) = CURDATE()");
-$income = mysqli_fetch_assoc($query_income)['total'] ?? 0;
+// $query_income = mysqli_query($conn, "SELECT SUM(total_harga) as total FROM transactions WHERE DATE(tanggal_transaksi) = CURDATE()");
+// $income = mysqli_fetch_assoc($query_income)['total'] ?? 0;
 
 // 2. Ambil Total Transaksi Hari Ini
 $query_trans = mysqli_query($conn, "SELECT COUNT(*) as total FROM transactions WHERE DATE(tanggal_transaksi) = CURDATE()");
@@ -80,7 +80,7 @@ for ($i = 6; $i >= 0; $i--) {
         <main class="flex-1 overflow-y-auto">
             <!-- Header -->
             <header class="bg-white shadow-sm p-4 flex justify-between items-center px-8">
-                <h1 class="text-xl font-semibold">Selamat Datang</h1>
+                <h1 class="text-xl font-semibold">Selamat Jalan</h1>
                 <div class="flex items-center space-x-4">
                     <span class="text-gray-500">Halo, <span class="font-medium text-gray-800">Admin</span></span>
                     <img src="https://ui-avatars.com/api/?name=Admin&background=4f46e5&color=fff"
