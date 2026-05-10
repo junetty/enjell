@@ -47,35 +47,23 @@ $categories_list = mysqli_query($conn, "SELECT * FROM categories");
 
 <body class="bg-gray-50 text-gray-800">
     <div class="flex h-screen overflow-hidden">
-        <!-- Sidebar (Sama dengan index.php) -->
-        <aside class="w-64 bg-indigo-700 text-white flex-shrink-0 hidden md:flex flex-col">
-            <div class="p-6 text-2xl font-bold border-b border-indigo-600">
-                <i class="fas fa-store mr-2"></i> POS Pro
-            </div>
-            <nav class="flex-1 p-4 space-y-2 overflow-y-auto">
-                <a href="index.php" class="flex items-center p-3 hover:bg-indigo-600 rounded-lg transition">
-                    <i class="fas fa-tachometer-alt w-6"></i> Dashboard
-                </a>
-                <a href="kasir.php" class="flex items-center p-3 hover:bg-indigo-600 rounded-lg transition">
-                    <i class="fas fa-cash-register w-6"></i> Kasir (POS)
-                </a>
-                <a href="produk.php" class="flex items-center p-3 bg-indigo-800 rounded-lg transition">
-                    <i class="fas fa-box w-6"></i> Produk
-                </a>
-                <a href="#" class="flex items-center p-3 hover:bg-indigo-600 rounded-lg transition">
-                    <i class="fas fa-shopping-cart w-6"></i> Transaksi
-                </a>
-            </nav>
-        </aside>
+        <?php include 'sidebar.php'; ?>
 
         <!-- Main Content -->
         <main class="flex-1 overflow-y-auto">
             <header class="bg-white shadow-sm p-4 flex justify-between items-center px-8">
                 <h1 class="text-xl font-semibold">Manajemen Produk</h1>
-                <button onclick="openModal('add')"
-                    class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition">
-                    <i class="fas fa-plus mr-2"></i> Tambah Produk
-                </button>
+                <div class="flex items-center space-x-6">
+                    <button onclick="openModal('add')"
+                        class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition">
+                        <i class="fas fa-plus mr-2"></i> Tambah Produk
+                    </button>
+                    <a href="profil.php" class="flex items-center space-x-3 border-l pl-6">
+                        <span class="text-sm font-medium text-gray-600">Admin</span>
+                        <img src="https://ui-avatars.com/api/?name=Admin&background=4f46e5&color=fff"
+                            class="w-8 h-8 rounded-full border">
+                    </a>
+                </div>
             </header>
 
             <div class="p-8">

@@ -1,6 +1,11 @@
 <?php
 include 'config.php';
 
+if (!isset($_SESSION['login'])) {
+    header("Location: login.php");
+    exit;
+}
+
 // 1. Ambil Pendapatan Hari Ini
 $query_income = mysqli_query($conn, "SELECT SUM(total_harga) as total FROM transactions WHERE DATE(tanggal_transaksi) = CURDATE()");
 $income = mysqli_fetch_assoc($query_income)['total'] ?? 0;
@@ -20,17 +25,25 @@ $new_cust = mysqli_fetch_assoc($query_cust)['total'] ?? 0;
 // 5. Ambil 4 Transaksi Terakhir
 $recent_sales = mysqli_query($conn, "SELECT * FROM transactions ORDER BY tanggal_transaksi DESC LIMIT 4");
 
-// 6. Ambil Data Penjualan 7 Hari Terakhir untuk Grafik
+// 6. Ambil Data Penjualan 7 Hari Terakhir (Optimasi: 1 Query)
 $chart_labels = [];
 $chart_data = [];
+$sales_map = [];
+
+$query_chart = mysqli_query($conn, "
+    SELECT DATE(tanggal_transaksi) as tgl, SUM(total_harga) as total 
+    FROM transactions 
+    WHERE tanggal_transaksi >= DATE_SUB(CURDATE(), INTERVAL 6 DAY) 
+    GROUP BY DATE(tanggal_transaksi)
+");
+while ($row = mysqli_fetch_assoc($query_chart)) {
+    $sales_map[$row['tgl']] = $row['total'];
+}
+
 for ($i = 6; $i >= 0; $i--) {
     $date = date('Y-m-d', strtotime("-$i days"));
-    $label = date('D', strtotime($date));
-    $query = mysqli_query($conn, "SELECT SUM(total_harga) as total FROM transactions WHERE DATE(tanggal_transaksi) = '$date'");
-    $res = mysqli_fetch_assoc($query);
-
-    $chart_labels[] = $label;
-    $chart_data[] = $res['total'] ?? 0;
+    $chart_labels[] = date('D', strtotime($date));
+    $chart_data[] = $sales_map[$date] ?? 0;
 }
 ?>
 <!DOCTYPE html>
@@ -48,44 +61,18 @@ for ($i = 6; $i >= 0; $i--) {
 <body class="bg-gray-50 text-gray-800">
 
     <div class="flex h-screen overflow-hidden">
-
-        <!-- Sidebar -->
-        <aside class="w-64 bg-indigo-700 text-white flex-shrink-0 hidden md:flex flex-col">
-            <div class="p-6 text-2xl font-bold border-b border-indigo-600">
-                <i class="fas fa-store mr-2"></i> POS
-            </div>
-            <nav class="flex-1 p-4 space-y-2 overflow-y-auto">
-                <a href="index.php" class="flex items-center p-3 bg-indigo-800 rounded-lg transition">
-                    <i class="fas fa-tachometer-alt w-6"></i> Dashboard
-                </a>
-                <a href="kasir.php" class="flex items-center p-3 hover:bg-indigo-600 rounded-lg transition">
-                    <i class="fas fa-cash-register w-6"></i> Kasir (POS)
-                </a>
-                <a href="produk.php" class="flex items-center p-3 hover:bg-indigo-600 rounded-lg transition">
-                    <i class="fas fa-box w-6"></i> Produk
-                </a>
-                <a href="#" class="flex items-center p-3 hover:bg-indigo-600 rounded-lg transition">
-                    <i class="fas fa-shopping-cart w-6"></i> Transaksi
-                </a>
-                <a href="#" class="flex items-center p-3 hover:bg-indigo-600 rounded-lg transition">
-                    <i class="fas fa-chart-line w-6"></i> Laporan
-                </a>
-                <a href="#" class="flex items-center p-3 hover:bg-indigo-600 rounded-lg transition">
-                    <i class="fas fa-cog w-6"></i> Pengaturan
-                </a>
-            </nav>
-        </aside>
+        <?php include 'sidebar.php'; ?>
 
         <!-- Main Content -->
         <main class="flex-1 overflow-y-auto">
             <!-- Header -->
             <header class="bg-white shadow-sm p-4 flex justify-between items-center px-8">
                 <h1 class="text-xl font-semibold">Dashboard Overview</h1>
-                <div class="flex items-center space-x-4">
-                    <span class="text-gray-500">Halo, <span class="font-medium text-gray-800">Admin</span></span>
-                    <img src="https://ui-avatars.com/api/?name=Admin&background=4f46e5&color=fff"
-                        class="w-10 h-10 rounded-full border">
-                </div>
+                <a href="profil.php" class="flex items-center space-x-4 hover:opacity-80 transition group">
+                    <span class="text-gray-500">Halo, <span class="font-medium text-gray-800"><?php echo $_SESSION['nama']; ?></span></span>
+                    <img src="https://ui-avatars.com/api/?name=<?php echo urlencode($_SESSION['nama']); ?>&background=4f46e5&color=fff"
+                        class="w-10 h-10 rounded-full border group-hover:border-indigo-500">
+                </a>
             </header>
 
             <div class="p-8">
@@ -160,19 +147,19 @@ for ($i = 6; $i >= 0; $i--) {
                         <h2 class="text-lg font-bold mb-4">Transaksi Terakhir</h2>
                         <div class="space-y-4">
                             <?php while ($row = mysqli_fetch_assoc($recent_sales)): ?>
-                            <div class="flex items-center justify-between border-b pb-3">
-                                <div>
-                                    <p class="font-semibold text-sm"><?php echo $row['no_invoice']; ?></p>
-                                    <p class="text-xs text-gray-500">
-                                        <?php echo date('H:i', strtotime($row['tanggal_transaksi'])); ?> WIB</p>
+                                <div class="flex items-center justify-between border-b pb-3">
+                                    <div>
+                                        <p class="font-semibold text-sm"><?php echo $row['no_invoice']; ?></p>
+                                        <p class="text-xs text-gray-500">
+                                            <?php echo date('H:i', strtotime($row['tanggal_transaksi'])); ?> WIB</p>
+                                    </div>
+                                    <span class="text-sm font-bold text-indigo-600">Rp
+                                        <?php echo number_format($row['total_harga'], 0, ',', '.'); ?></span>
                                 </div>
-                                <span class="text-sm font-bold text-indigo-600">Rp
-                                    <?php echo number_format($row['total_harga'], 0, ',', '.'); ?></span>
-                            </div>
                             <?php endwhile; ?>
 
                             <?php if (mysqli_num_rows($recent_sales) == 0): ?>
-                            <p class="text-sm text-gray-400 text-center py-4">Belum ada transaksi hari ini.</p>
+                                <p class="text-sm text-gray-400 text-center py-4">Belum ada transaksi hari ini.</p>
                             <?php endif; ?>
                         </div>
                         <button
@@ -186,45 +173,45 @@ for ($i = 6; $i >= 0; $i--) {
     </div>
 
     <script>
-    const ctx = document.getElementById('salesChart').getContext('2d');
-    const salesChart = new Chart(ctx, {
-        type: 'line',
-        data: {
-            labels: <?php echo json_encode($chart_labels); ?>,
-            datasets: [{
-                label: 'Total Penjualan (Rp)',
-                data: <?php echo json_encode($chart_data); ?>,
-                borderColor: '#4f46e5',
-                backgroundColor: 'rgba(79, 70, 229, 0.1)',
-                fill: true,
-                tension: 0.4,
-                borderWidth: 3,
-                pointRadius: 4
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            animation: {
-                duration: 0
+        const ctx = document.getElementById('salesChart').getContext('2d');
+        const salesChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: <?php echo json_encode($chart_labels); ?>,
+                datasets: [{
+                    label: 'Total Penjualan (Rp)',
+                    data: <?php echo json_encode($chart_data); ?>,
+                    borderColor: '#4f46e5',
+                    backgroundColor: 'rgba(79, 70, 229, 0.1)',
+                    fill: true,
+                    tension: 0.4,
+                    borderWidth: 3,
+                    pointRadius: 4
+                }]
             },
-            plugins: {
-                legend: {
-                    display: false
-                }
-            },
-            scales: {
-                y: {
-                    beginAtZero: true
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: {
+                    duration: 0
                 },
-                x: {
-                    grid: {
+                plugins: {
+                    legend: {
                         display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
                     }
                 }
             }
-        }
-    });
+        });
     </script>
 </body>
 

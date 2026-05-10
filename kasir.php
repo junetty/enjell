@@ -16,28 +16,21 @@ $products = mysqli_query($conn, "SELECT * FROM products WHERE stok > 0");
 
 <body class="bg-gray-100 text-gray-800">
     <div class="flex h-screen overflow-hidden">
-        <!-- Sidebar -->
-        <aside class="w-64 bg-indigo-700 text-white flex-shrink-0 hidden md:flex flex-col">
-            <div class="p-6 text-2xl font-bold border-b border-indigo-600"><i class="fas fa-store mr-2"></i> POS Pro
-            </div>
-            <nav class="flex-1 p-4 space-y-2">
-                <a href="index.php" class="flex items-center p-3 hover:bg-indigo-600 rounded-lg transition"><i
-                        class="fas fa-tachometer-alt w-6"></i> Dashboard</a>
-                <a href="kasir.php" class="flex items-center p-3 bg-indigo-800 rounded-lg transition"><i
-                        class="fas fa-cash-register w-6"></i> Kasir (POS)</a>
-                <a href="produk.php" class="flex items-center p-3 hover:bg-indigo-600 rounded-lg transition"><i
-                        class="fas fa-box w-6"></i> Produk</a>
-            </nav>
-        </aside>
+        <?php include 'sidebar.php'; ?>
 
         <!-- Main Content -->
         <main class="flex-1 flex flex-col overflow-hidden">
             <header class="bg-white shadow-sm p-4 px-8 flex justify-between items-center">
                 <h1 class="text-xl font-semibold">Transaksi Baru</h1>
-                <div class="flex items-center space-x-4">
+                <div class="flex items-center space-x-6">
                     <span class="text-gray-500">Pelanggan:</span>
-                    <input type="text" id="kasirName" placeholder="Nama Pelanggan..." class="font-medium text-gray-800 border-b border-dashed border-gray-400 focus:border-indigo-600 outline-none w-48 px-1" title="Masukkan nama pelanggan untuk Invoice">
-                    <img id="kasirAvatar" src="https://ui-avatars.com/api/?name=Admin&background=4f46e5&color=fff" class="w-10 h-10 rounded-full border">
+                    <input type="text" id="kasirName" placeholder="Nama Pelanggan..."
+                        class="font-medium text-gray-800 border-b border-dashed border-gray-400 focus:border-indigo-600 outline-none w-48 px-1"
+                        title="Masukkan nama pelanggan untuk Invoice">
+                    <a href="profil.php">
+                        <img id="kasirAvatar" src="https://ui-avatars.com/api/?name=Admin&background=4f46e5&color=fff"
+                            class="w-10 h-10 rounded-full border hover:border-indigo-500 transition">
+                    </a>
                 </div>
             </header>
 
@@ -113,7 +106,8 @@ $products = mysqli_query($conn, "SELECT * FROM products WHERE stok > 0");
 
         // Update avatar saat nama diubah
         kasirNameInput.addEventListener('input', function() {
-            document.getElementById('kasirAvatar').src = `https://ui-avatars.com/api/?name=${this.value}&background=4f46e5&color=fff`;
+            document.getElementById('kasirAvatar').src =
+                `https://ui-avatars.com/api/?name=${this.value}&background=4f46e5&color=fff`;
         });
 
         productSelect.addEventListener('change', function() {
