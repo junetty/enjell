@@ -1,8 +1,13 @@
 <?php
 include 'config.php';
 
-// Ambil data user (Asumsi ID 1 adalah user aktif)
-$user_id = 1;
+// Pastikan user sudah login
+if (!isset($_SESSION['login'])) {
+    header("Location: login.php");
+    exit;
+}
+
+$user_id = $_SESSION['user_id'];
 $query = mysqli_query($conn, "SELECT * FROM users WHERE id = $user_id");
 $user = mysqli_fetch_assoc($query);
 
@@ -54,19 +59,23 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
                     <form action="" method="POST" class="space-y-6">
                         <div class="flex flex-col items-center mb-6">
-                            <img src="https://ui-avatars.com/api/?name=<?php echo urlencode($user['nama_lengkap']); ?>&background=4f46e5&color=fff" class="w-24 h-24 rounded-full border-4 border-indigo-50 mb-4">
-                            <p class="text-sm text-gray-500 font-medium">Role: <span class="uppercase text-indigo-600"><?php echo $user['role']; ?></span></p>
+                            <img src="https://ui-avatars.com/api/?name=<?php echo urlencode($user['nama_lengkap']); ?>&background=4f46e5&color=fff"
+                                class="w-24 h-24 rounded-full border-4 border-indigo-50 mb-4">
+                            <p class="text-sm text-gray-500 font-medium">Role: <span
+                                    class="uppercase text-indigo-600"><?php echo $user['role']; ?></span></p>
                         </div>
 
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1">Nama Lengkap</label>
-                            <input type="text" name="nama_lengkap" value="<?php echo htmlspecialchars($user['nama_lengkap']); ?>" required
+                            <input type="text" name="nama_lengkap"
+                                value="<?php echo htmlspecialchars($user['nama_lengkap']); ?>" required
                                 class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-indigo-500 outline-none">
                         </div>
 
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1">Username</label>
-                            <input type="text" name="username" value="<?php echo htmlspecialchars($user['username']); ?>" required
+                            <input type="text" name="username"
+                                value="<?php echo htmlspecialchars($user['username']); ?>" required
                                 class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-indigo-500 outline-none">
                         </div>
 
@@ -80,7 +89,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                             <a href="index.php" class="text-gray-500 hover:text-gray-700 text-sm font-medium">
                                 <i class="fas fa-arrow-left mr-1"></i> Kembali ke Dashboard
                             </a>
-                            <button type="submit" class="bg-indigo-600 text-white px-8 py-2.5 rounded-lg hover:bg-indigo-700 transition font-bold shadow-md shadow-indigo-100">
+                            <button type="submit"
+                                class="bg-indigo-600 text-white px-8 py-2.5 rounded-lg hover:bg-indigo-700 transition font-bold shadow-md shadow-indigo-100">
                                 Simpan Perubahan
                             </button>
                         </div>
