@@ -1,35 +1,70 @@
 <?php
 $current_page = basename($_SERVER['PHP_SELF']);
 ?>
-<aside class="w-64 bg-indigo-700 text-white flex-shrink-0 hidden md:flex flex-col">
-    <div class="p-6 text-2xl font-bold border-b border-indigo-600">
-        <i class="fas fa-store mr-2"></i> POS Pro
+<aside class="w-72 bg-white text-zinc-800 flex-shrink-0 hidden md:flex flex-col border-r border-zinc-200">
+    <div class="p-8 flex items-center">
+        <div
+            class="bg-gradient-to-tr from-pink-500 to-blue-400 w-11 h-11 rounded-2xl flex items-center justify-center mr-4 shadow-lg shadow-pink-500/20">
+            <span class="text-xl font-black italic text-white uppercase">J</span>
+        </div>
+        <span class="text-2xl font-black tracking-tighter">J<span class="text-pink-500">POS.</span></span>
     </div>
-    <nav class="flex-1 p-4 space-y-2 overflow-y-auto">
+    <nav class="flex-1 px-6 space-y-2 overflow-y-auto">
         <a href="index.php"
-            class="flex items-center p-3 <?php echo $current_page == 'index.php' ? 'bg-indigo-800' : 'hover:bg-indigo-600'; ?> rounded-lg transition">
-            <i class="fas fa-tachometer-alt w-6"></i> Dashboard
+            class="flex items-center p-4 rounded-2xl transition-all <?php echo $current_page == 'index.php' ? 'bg-pink-50 text-pink-600 shadow-sm' : 'text-zinc-500 hover:text-pink-600 hover:bg-pink-50/50'; ?> font-bold text-sm">
+            <i class="fas fa-th-large w-8 text-lg"></i> Dashboard
         </a>
+
         <a href="kasir.php"
-            class="flex items-center p-3 <?php echo $current_page == 'kasir.php' ? 'bg-indigo-800' : 'hover:bg-indigo-600'; ?> rounded-lg transition">
-            <i class="fas fa-cash-register w-6"></i> Kasir (POS)
+            class="flex items-center p-4 rounded-2xl transition-all <?php echo $current_page == 'kasir.php' ? 'bg-pink-50 text-pink-600 shadow-sm' : 'text-zinc-500 hover:text-pink-600 hover:bg-pink-50/50'; ?> font-bold text-sm">
+            <i class="fas fa-cash-register w-8 text-lg"></i> Point of Sale
         </a>
-        <a href="produk.php"
-            class="flex items-center p-3 <?php echo $current_page == 'produk.php' ? 'bg-indigo-800' : 'hover:bg-indigo-600'; ?> rounded-lg transition">
-            <i class="fas fa-box w-6"></i> Produk
-        </a>
-        <a href="#" class="flex items-center p-3 hover:bg-indigo-600 rounded-lg transition">
-            <i class="fas fa-shopping-cart w-6"></i> Transaksi
+        <div class="space-y-1">
+            <a href="produk.php"
+                class="flex items-center p-4 rounded-2xl transition-all <?php echo $current_page == 'produk.php' ? 'bg-pink-50 text-pink-600 shadow-sm' : 'text-zinc-500 hover:text-pink-600 hover:bg-pink-50/50'; ?> font-bold text-sm ml-4 border-l-2 border-pink-100">
+                <i class="fas fa-box w-8 text-sm"></i> Daftar Produk
+            </a>
+            <a href="categories.php"
+                class="flex items-center p-4 rounded-2xl transition-all <?php echo $current_page == 'categories.php' ? 'bg-pink-50 text-pink-600 shadow-sm' : 'text-zinc-500 hover:text-pink-600 hover:bg-pink-50/50'; ?> font-bold text-sm ml-4 border-l-2 border-pink-100">
+                <i class="fas fa-tags w-8 text-sm"></i> Kategori
+            </a>
+        </div>
+        <a href="transaksi.php"
+            class="flex items-center p-4 rounded-2xl transition-all <?php echo $current_page == 'transaksi.php' ? 'bg-pink-50 text-pink-600 shadow-sm' : 'text-zinc-500 hover:text-pink-600 hover:bg-pink-50/50'; ?> font-bold text-sm">
+            <i class="fas fa-history w-8 text-lg"></i> Transaksi
         </a>
         <a href="users.php"
-            class="flex items-center p-3 <?php echo $current_page == 'users.php' ? 'bg-indigo-800' : 'hover:bg-indigo-600'; ?> rounded-lg transition">
-            <i class="fas fa-users-cog w-6"></i> Pengguna
+            class="flex items-center p-4 rounded-2xl transition-all <?php echo $current_page == 'users.php' ? 'bg-pink-50 text-pink-600 shadow-sm' : 'text-zinc-500 hover:text-pink-600 hover:bg-pink-50/50'; ?> font-bold text-sm">
+            <i class="fas fa-users-cog w-8 text-lg"></i> Pengguna
+        </a>
+
+        <a href="logout.php"
+            class="flex items-center p-4 rounded-2xl transition-all text-rose-400 hover:text-rose-600 hover:bg-rose-50 font-bold text-sm"
+            onclick="return confirm('Apakah Anda yakin ingin keluar?')">
+            <i class="fas fa-sign-out-alt w-8 text-lg"></i> Logout
         </a>
     </nav>
-    <div class="p-4 border-t border-indigo-600">
-        <a href="logout.php"
-            class="flex items-center p-3 text-indigo-200 hover:text-white hover:bg-red-600 rounded-lg transition">
-            <i class="fas fa-sign-out-alt w-6"></i> Logout
-        </a>
-    </div>
 </aside>
+
+<div class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-zinc-200 flex justify-around py-3 z-50">
+    <a href="../index.php"
+        class="flex flex-col items-center <?php echo $current_page == 'index.php' ? 'text-pink-500' : 'text-zinc-400'; ?>">
+        <i class="fas fa-th-large text-lg"></i>
+        <span class="text-[10px] font-bold uppercase mt-1">Home</span>
+    </a>
+    <a href="kasir.php"
+        class="flex flex-col items-center <?php echo $current_page == 'kasir.php' ? 'text-pink-500' : 'text-zinc-400'; ?>">
+        <i class="fas fa-cash-register text-lg"></i>
+        <span class="text-[10px] font-bold uppercase mt-1">POS</span>
+    </a>
+    <a href="produk.php"
+        class="flex flex-col items-center <?php echo $current_page == 'produk.php' || $current_page == 'categories.php' ? 'text-pink-500' : 'text-zinc-400'; ?>">
+        <i class="fas fa-box text-lg"></i>
+        <span class="text-[10px] font-bold uppercase mt-1">Produk</span>
+    </a>
+    <a href="transaksi.php"
+        class="flex flex-col items-center <?php echo $current_page == 'transaksi.php' ? 'text-pink-500' : 'text-zinc-400'; ?>">
+        <i class="fas fa-history text-lg"></i>
+        <span class="text-[10px] font-bold uppercase mt-1">History</span>
+    </a>
+</div>

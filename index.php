@@ -6,24 +6,28 @@ if (!isset($_SESSION['login'])) {
     exit;
 }
 
+$user_id = $_SESSION['user_id'];
+$role = $_SESSION['role'];
+$filter_user = ($role === 'kasir') ? " AND user_id = '$user_id'" : "";
+
 // 1. Ambil Pendapatan Hari Ini
-$query_income = mysqli_query($conn, "SELECT SUM(total_harga) as total FROM transactions WHERE DATE(tanggal_transaksi) = CURDATE()");
+$query_income = mysqli_query($conn, "SELECT SUM(total_harga) as total FROM transactions WHERE DATE(tanggal_transaksi) = CURDATE() $filter_user");
 $income = mysqli_fetch_assoc($query_income)['total'] ?? 0;
 
 // 2. Ambil Total Transaksi Hari Ini
-$query_trans = mysqli_query($conn, "SELECT COUNT(*) as total FROM transactions WHERE DATE(tanggal_transaksi) = CURDATE()");
+$query_trans = mysqli_query($conn, "SELECT COUNT(*) as total FROM transactions WHERE DATE(tanggal_transaksi) = CURDATE() $filter_user");
 $total_trans = mysqli_fetch_assoc($query_trans)['total'] ?? 0;
 
 // 3. Cek Stok Rendah (misal di bawah 10)
 $query_stok = mysqli_query($conn, "SELECT COUNT(*) as total FROM products WHERE stok < 10");
 $low_stock = mysqli_fetch_assoc($query_stok)['total'] ?? 0;
 
-// 4. Ambil Pelanggan Baru (7 hari terakhir)
-$query_cust = mysqli_query($conn, "SELECT COUNT(*) as total FROM customers WHERE created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)");
+// 4. Ambil Pelanggan Baru (Hari Ini Saja)
+$query_cust = mysqli_query($conn, "SELECT COUNT(*) as total FROM customers WHERE DATE(created_at) = CURDATE()");
 $new_cust = mysqli_fetch_assoc($query_cust)['total'] ?? 0;
 
 // 5. Ambil 4 Transaksi Terakhir
-$recent_sales = mysqli_query($conn, "SELECT * FROM transactions ORDER BY tanggal_transaksi DESC LIMIT 4");
+$recent_sales = mysqli_query($conn, "SELECT * FROM transactions " . ($role === 'kasir' ? "WHERE user_id = '$user_id'" : "") . " ORDER BY tanggal_transaksi DESC LIMIT 4");
 
 // 6. Ambil Data Penjualan 7 Hari Terakhir (Optimasi: 1 Query)
 $chart_labels = [];
@@ -34,7 +38,7 @@ $query_chart = mysqli_query($conn, "
     SELECT DATE(tanggal_transaksi) as tgl, SUM(total_harga) as total 
     FROM transactions 
     WHERE tanggal_transaksi >= DATE_SUB(CURDATE(), INTERVAL 6 DAY) 
-    GROUP BY DATE(tanggal_transaksi)
+    $filter_user GROUP BY DATE(tanggal_transaksi)
 ");
 while ($row = mysqli_fetch_assoc($query_chart)) {
     $sales_map[$row['tgl']] = $row['total'];
@@ -52,13 +56,13 @@ for ($i = 6; $i >= 0; $i--) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>POS Dashboard - Sistem Kasir Pintar</title>
+    <title>JPOS Dashboard - Sistem Kasir Pintar</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
 
-<body class="bg-gray-50 text-gray-800">
+<body class="bg-blue-50 text-zinc-900 font-sans">
 
     <div class="flex h-screen overflow-hidden">
         <?php include 'sidebar.php'; ?>
@@ -66,152 +70,206 @@ for ($i = 6; $i >= 0; $i--) {
         <!-- Main Content -->
         <main class="flex-1 overflow-y-auto">
             <!-- Header -->
-            <header class="bg-white shadow-sm p-4 flex justify-between items-center px-8">
-                <h1 class="text-xl font-semibold">Dashboard Overview</h1>
+            <header
+                class="sticky top-0 z-10 p-6 flex justify-between items-center px-10 border-b border-zinc-200 bg-white/80 backdrop-blur-md">
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight text-zinc-900 uppercase italic">Store <span
+                            class="text-pink-500">Management</span></h1>
+                    <p class="text-[10px] text-zinc-400 font-bold uppercase tracking-[0.2em] mt-0.5">Sistem Monitoring
+                        Operasional</p>
+                </div>
                 <a href="profil.php" class="flex items-center space-x-4 hover:opacity-80 transition group">
-                    <span class="text-gray-500">Halo, <span class="font-medium text-gray-800"><?php echo $_SESSION['nama']; ?></span></span>
-                    <img src="https://ui-avatars.com/api/?name=<?php echo urlencode($_SESSION['nama']); ?>&background=4f46e5&color=fff"
-                        class="w-10 h-10 rounded-full border group-hover:border-indigo-500">
+                    <div class="text-right hidden sm:block">
+                        <p class="text-[10px] font-bold text-zinc-500 uppercase"><?php echo $_SESSION['role']; ?></p>
+                        <p class="text-sm font-bold text-zinc-900"><?php echo $_SESSION['nama']; ?></p>
+                    </div>
+                    <img src="https://ui-avatars.com/api/?name=<?php echo urlencode($_SESSION['nama']); ?>&background=ec4899&color=fff"
+                        class="w-10 h-10 rounded-xl border border-zinc-200 shadow-sm group-hover:scale-110 transition duration-500">
                 </a>
             </header>
 
-            <div class="p-8">
-                <!-- Stat Cards -->
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-                    <!-- Pendapatan -->
-                    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <p class="text-sm text-gray-500 font-medium uppercase">Pendapatan Hari Ini</p>
-                                <h3 class="text-2xl font-bold mt-1 text-indigo-600">Rp
-                                    <?php echo number_format($income, 0, ',', '.'); ?></h3>
-                            </div>
-                            <div class="p-3 bg-indigo-50 rounded-lg text-indigo-600">
-                                <i class="fas fa-wallet fa-lg"></i>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Total Transaksi -->
-                    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <p class="text-sm text-gray-500 font-medium uppercase">Total Transaksi</p>
-                                <h3 class="text-2xl font-bold mt-1 text-emerald-600"><?php echo $total_trans; ?></h3>
-                            </div>
-                            <div class="p-3 bg-emerald-50 rounded-lg text-emerald-600">
-                                <i class="fas fa-shopping-bag fa-lg"></i>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Stok Rendah -->
-                    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <p class="text-sm text-gray-500 font-medium uppercase">Stok Rendah</p>
-                                <h3 class="text-2xl font-bold mt-1 text-red-600"><?php echo $low_stock; ?> Item</h3>
-                            </div>
-                            <div class="p-3 bg-red-50 rounded-lg text-red-600">
-                                <i class="fas fa-exclamation-triangle fa-lg"></i>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Pelanggan Baru -->
-                    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <p class="text-sm text-gray-500 font-medium uppercase">Pelanggan Baru</p>
-                                <h3 class="text-2xl font-bold mt-1 text-amber-600"><?php echo $new_cust; ?></h3>
-                            </div>
-                            <div class="p-3 bg-amber-50 rounded-lg text-amber-600">
-                                <i class="fas fa-users fa-lg"></i>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Charts & Recent Activities -->
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div class="p-10 flex flex-col lg:flex-row gap-8">
+                <!-- Left Column (Main Area) -->
+                <div class="lg:w-3/4 flex flex-col gap-8">
                     <!-- Sales Chart -->
-                    <div class="lg:col-span-2 bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-                        <h2 class="text-lg font-bold mb-4">Tren Penjualan (Minggu Ini)</h2>
+                    <div class="bg-white p-8 rounded-[2rem] border border-zinc-200 shadow-sm">
+                        <div class="flex justify-between items-center mb-8">
+                            <h2 class="text-sm font-black uppercase tracking-widest text-zinc-400 italic">Analytics
+                                <span class="text-pink-500">Projections</span>
+                            </h2>
+                            <div
+                                class="bg-blue-50 px-3 py-1 rounded-lg text-[10px] font-bold text-blue-400 border border-blue-100 uppercase">
+                                7 Days Cycle</div>
+                        </div>
                         <div class="relative h-[300px] w-full">
                             <canvas id="salesChart"></canvas>
                         </div>
                     </div>
 
-                    <!-- Recent Sales Table -->
-                    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-                        <h2 class="text-lg font-bold mb-4">Transaksi Terakhir</h2>
+                    <!-- Recent Activity Table -->
+                    <div class="bg-white p-8 rounded-[2rem] border border-zinc-200 shadow-sm">
+                        <div class="flex justify-between items-center mb-6">
+                            <h2 class="text-sm font-black uppercase tracking-widest text-zinc-400 italic">Live <span
+                                    class="text-blue-500">Transactions</span></h2>
+                            <a href="transaksi.php"
+                                class="text-[10px] font-black text-zinc-400 hover:text-pink-500 transition uppercase tracking-widest">View
+                                All</a>
+                        </div>
                         <div class="space-y-4">
                             <?php while ($row = mysqli_fetch_assoc($recent_sales)): ?>
-                                <div class="flex items-center justify-between border-b pb-3">
-                                    <div>
-                                        <p class="font-semibold text-sm"><?php echo $row['no_invoice']; ?></p>
-                                        <p class="text-xs text-gray-500">
-                                            <?php echo date('H:i', strtotime($row['tanggal_transaksi'])); ?> WIB</p>
+                            <div
+                                class="flex items-center justify-between p-4 bg-zinc-50 rounded-2xl hover:bg-blue-50/50 transition border border-zinc-100 group">
+                                <div class="flex items-center space-x-4">
+                                    <div
+                                        class="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center text-blue-500 group-hover:scale-110 transition">
+                                        <i class="fas fa-receipt"></i>
                                     </div>
-                                    <span class="text-sm font-bold text-indigo-600">Rp
-                                        <?php echo number_format($row['total_harga'], 0, ',', '.'); ?></span>
+                                    <div>
+                                        <p class="font-bold text-xs text-zinc-800"><?php echo $row['no_invoice']; ?></p>
+                                        <p class="text-[10px] text-zinc-400 font-medium">
+                                            <?php echo date('H:i', strtotime($row['tanggal_transaksi'])); ?> •
+                                            <?php echo $row['metode_pembayaran']; ?></p>
+                                    </div>
                                 </div>
+                                <p class="text-sm font-black text-zinc-900">Rp
+                                    <?php echo number_format($row['total_harga'], 0, ',', '.'); ?></p>
+                            </div>
                             <?php endwhile; ?>
-
                             <?php if (mysqli_num_rows($recent_sales) == 0): ?>
-                                <p class="text-sm text-gray-400 text-center py-4">Belum ada transaksi hari ini.</p>
+                            <p class="text-center py-6 text-xs text-zinc-600">Belum ada aktivitas hari ini.</p>
                             <?php endif; ?>
                         </div>
-                        <button
-                            class="w-full mt-6 py-2 text-sm text-indigo-600 border border-indigo-600 rounded-lg hover:bg-indigo-50 transition">
-                            Lihat Semua
-                        </button>
+                    </div>
+                </div>
+
+                <!-- Right Column (Stats Sidebar) -->
+                <div class="lg:w-1/4 flex flex-col gap-6">
+                    <a href="transaksi.php"
+                        class="bg-white p-6 rounded-[2rem] border border-zinc-200 shadow-sm flex flex-col items-center text-center transition-all hover:shadow-md group">
+                        <p class="text-[10px] font-black text-zinc-400 uppercase tracking-widest mb-4">Daily Revenue</p>
+                        <h3 class="text-2xl font-black text-zinc-900">Rp
+                            <?php echo number_format($income, 0, ',', '.'); ?></h3>
+                        <div
+                            class="mt-4 px-4 py-1.5 bg-pink-50 text-pink-500 rounded-full text-[10px] font-black uppercase tracking-widest group-hover:bg-pink-500 group-hover:text-white transition">
+                            Live Pulse
+                        </div>
+                    </a>
+
+                    <a href="transaksi.php"
+                        class="bg-white p-6 rounded-[2rem] border border-zinc-200 shadow-sm flex items-center space-x-5 group transition-all hover:shadow-md">
+                        <div
+                            class="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center text-blue-500 text-lg group-hover:rotate-6 transition duration-500">
+                            <i class="fas fa-shopping-cart"></i>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Transactions</p>
+                            <p class="text-lg font-black text-zinc-900"><?php echo $total_trans; ?></p>
+                        </div>
+                    </a>
+
+                    <a href="produk.php?filter=low_stock"
+                        class="bg-white p-6 rounded-[2rem] border border-zinc-200 shadow-sm flex items-center space-x-5 transition-all hover:shadow-md group">
+                        <div
+                            class="w-12 h-12 bg-pink-50 rounded-xl flex items-center justify-center text-pink-500 text-lg group-hover:scale-110 transition">
+                            <i class="fas fa-box"></i>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Inventory Alerts
+                            </p>
+                            <p class="text-lg font-black text-pink-400"><?php echo $low_stock; ?> Low</p>
+                        </div>
+                    </a>
+
+                    <div
+                        class="bg-white p-6 rounded-[2rem] border border-zinc-200 shadow-sm flex items-center space-x-5 transition-all hover:shadow-md">
+                        <div
+                            class="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center text-blue-500 text-lg">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Pelanggan Baru
+                                Hari Ini</p>
+                            <p class="text-lg font-black text-zinc-900">+<?php echo $new_cust; ?></p>
+                        </div>
+                    </div>
+
+                    <!-- Quick Action -->
+                    <div class="mt-4">
+                        <a href="kasir.php"
+                            class="block w-full bg-pink-600 hover:bg-pink-700 text-white text-center py-4 rounded-2xl font-bold text-xs uppercase tracking-widest transition shadow-md shadow-pink-200">
+                            Mulai Transaksi
+                        </a>
                     </div>
                 </div>
             </div>
         </main>
     </div>
-
     <script>
-        const ctx = document.getElementById('salesChart').getContext('2d');
-        const salesChart = new Chart(ctx, {
-            type: 'line',
-            data: {
-                labels: <?php echo json_encode($chart_labels); ?>,
-                datasets: [{
-                    label: 'Total Penjualan (Rp)',
-                    data: <?php echo json_encode($chart_data); ?>,
-                    borderColor: '#4f46e5',
-                    backgroundColor: 'rgba(79, 70, 229, 0.1)',
-                    fill: true,
-                    tension: 0.4,
-                    borderWidth: 3,
-                    pointRadius: 4
-                }]
+    const ctx = document.getElementById('salesChart').getContext('2d');
+
+    // Gradient Background untuk Chart
+    const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+    gradient.addColorStop(0, 'rgba(236, 72, 153, 0.4)');
+    gradient.addColorStop(0.6, 'rgba(236, 72, 153, 0.05)');
+    gradient.addColorStop(1, 'rgba(236, 72, 153, 0)');
+
+    const salesChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: <?php echo json_encode($chart_labels); ?>,
+            datasets: [{
+                label: 'Total Penjualan (Rp)',
+                data: <?php echo json_encode($chart_data); ?>,
+                borderColor: '#ec4899',
+                backgroundColor: gradient,
+                fill: true,
+                tension: 0.4,
+                borderWidth: 5,
+                pointRadius: 6,
+                pointBackgroundColor: '#3b82f6',
+                pointBorderColor: '#ffffff',
+                pointBorderWidth: 2,
+                pointHoverRadius: 8
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                }
             },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                animation: {
-                    duration: 0
-                },
-                plugins: {
-                    legend: {
-                        display: false
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: {
+                        color: 'rgba(255, 255, 255, 0.03)',
+                        drawBorder: false
+                    },
+                    ticks: {
+                        color: '#52525b',
+                        font: {
+                            size: 10,
+                            weight: 'bold'
+                        }
                     }
                 },
-                scales: {
-                    y: {
-                        beginAtZero: true
+                x: {
+                    grid: {
+                        display: false
                     },
-                    x: {
-                        grid: {
-                            display: false
+                    ticks: {
+                        color: '#52525b',
+                        font: {
+                            size: 10,
+                            weight: 'bold'
                         }
                     }
                 }
             }
-        });
+        }
+    });
     </script>
 </body>
 

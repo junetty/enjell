@@ -26,6 +26,7 @@ CREATE TABLE `products` (
     `harga` DECIMAL(12,2) NOT NULL,
     `stok` INT DEFAULT 0,
     `kode_produk` VARCHAR(50) UNIQUE,
+    `foto` VARCHAR(255) DEFAULT NULL,
     FOREIGN KEY (`category_id`) REFERENCES `categories`(`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
@@ -44,6 +45,7 @@ CREATE TABLE `transactions` (
     `no_invoice` VARCHAR(50) UNIQUE NOT NULL,
     `user_id` INT,
     `customer_id` INT NULL,
+    `metode_pembayaran` VARCHAR(20) DEFAULT 'Tunai',
     `total_harga` DECIMAL(12,2) NOT NULL,
     `bayar` DECIMAL(12,2) NOT NULL,
     `kembalian` DECIMAL(12,2) NOT NULL,
@@ -74,7 +76,15 @@ INSERT INTO `categories` (`nama_kategori`) VALUES
 INSERT INTO `products` (`category_id`, `nama_produk`, `harga`, `stok`, `kode_produk`) VALUES 
 (1, 'Kripik Singkong', 15000, 50, 'PRD001'),
 (2, 'Kopi Susu', 20000, 30, 'PRD002'),
-(3, 'Mouse Wireless', 150000, 5, 'PRD003');
+(1, 'Nasi Goreng Spesial', 25000, 50, 'MAKAN001'),
+(1, 'Mie Goreng Seafood', 28000, 40, 'MAKAN002'),
+(1, 'Ayam Bakar Madu', 30000, 30, 'MAKAN003'),
+(1, 'Sate Ayam (10 Tusuk)', 25000, 100, 'MAKAN004'),
+(2, 'Es Teh Manis', 5000, 200, 'MINUM001'),
+(2, 'Jus Alpukat Kocok', 18000, 25, 'MINUM002'),
+(2, 'Lemon Tea Ice', 12000, 60, 'MINUM003'),
+(2, 'Kopi Gula Aren', 15000, 80, 'MINUM004'),
+(2, 'Soda Gembira', 15000, 40, 'MINUM005');
 
 INSERT INTO `customers` (`nama_pelanggan`, `telepon`) VALUES 
 ('Budi Santoso', '08123456789'),
