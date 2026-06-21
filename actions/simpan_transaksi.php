@@ -1,5 +1,5 @@
 <?php
-include 'config.php';
+require_once __DIR__ . '/../config/config.php';
 
 // Set header agar outputnya JSON
 header('Content-Type: application/json');
@@ -29,6 +29,7 @@ $total_harga = $data['total'];
 $bayar = $data['bayar'];
 $kembalian = $bayar - $total_harga;
 $metode_pembayaran = isset($data['metode_pembayaran']) ? $data['metode_pembayaran'] : 'Tunai';
+$nama_pelanggan = isset($data['kasir_name']) ? $data['kasir_name'] : 'Pelanggan';
 
 // Mulai database transaction (agar jika satu gagal, semua dibatalkan)
 mysqli_begin_transaction($conn);
@@ -39,8 +40,8 @@ try {
     $stmt_update = null;
 
     // 1. Simpan ke tabel transactions
-    $stmt = $conn->prepare("INSERT INTO transactions (no_invoice, user_id, total_harga, bayar, kembalian, metode_pembayaran) VALUES (?, ?, ?, ?, ?, ?)");
-    $stmt->bind_param("siddds", $no_invoice, $user_id, $total_harga, $bayar, $kembalian, $metode_pembayaran);
+    $stmt = $conn->prepare("INSERT INTO transactions (no_invoice, user_id, total_harga, bayar, kembalian, metode_pembayaran, nama_pelanggan) VALUES (?, ?, ?, ?, ?, ?, ?)");
+    $stmt->bind_param("sidddss", $no_invoice, $user_id, $total_harga, $bayar, $kembalian, $metode_pembayaran, $nama_pelanggan);
     $stmt->execute();
     $transaction_id = $conn->insert_id;
 

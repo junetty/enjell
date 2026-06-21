@@ -1,34 +1,54 @@
 <?php
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
-include 'config.php';
+require_once __DIR__ . '/../config/config.php';
 
-if (isset($_SESSION['login'])) {
-    header("Location: index.php");
+/*
+|--------------------------------------------------
+| JIKA SUDAH LOGIN → LANGSUNG KE DASHBOARD
+|--------------------------------------------------
+*/
+if (isset($_SESSION['login']) && $_SESSION['login'] === true) {
+    header("Location: ../index.php");
     exit;
 }
 
 $error = false;
+
+/*
+|--------------------------------------------------
+| PROSES LOGIN
+|--------------------------------------------------
+*/
 if (isset($_POST['login'])) {
+
     $username = mysqli_real_escape_string($conn, $_POST['username']);
     $password = $_POST['password'];
 
-    $result = mysqli_query($conn, "SELECT * FROM users WHERE username = '$username'");
+    $result = mysqli_query(
+        $conn,
+        "SELECT * FROM users WHERE username = '$username' LIMIT 1"
+    );
 
-    if (mysqli_num_rows($result) === 1) {
+    if ($result && mysqli_num_rows($result) === 1) {
+
         $row = mysqli_fetch_assoc($result);
 
-        // Menggunakan plain-text sesuai database.sql Anda
+        // PASSWORD PLAIN TEXT (sesuai sistem kamu sekarang)
         if ($password === $row['password']) {
-            $_SESSION['login'] = true;
 
+            $_SESSION['login'] = true;
             $_SESSION['user_id'] = $row['id'];
             $_SESSION['role'] = $row['role'];
             $_SESSION['nama'] = $row['nama_lengkap'];
 
-            header("Location: index.php");
+            header("Location: ../index.php");
             exit;
         }
     }
+
     $error = true;
 }
 ?>

@@ -1,7 +1,7 @@
 <?php
-include 'config.php';
+require_once __DIR__ . '/../config/config.php';
 if (!isset($_SESSION['login'])) {
-    header("Location: login.php");
+    header("Location: ../auth/login.php");
     exit;
 }
 
@@ -40,6 +40,9 @@ $query = "SELECT
           GROUP BY c.id 
           ORDER BY c.id DESC";
 $result = mysqli_query($conn, $query);
+if (!$result) {
+    die("Database query error (categories): " . mysqli_error($conn));
+}
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -53,7 +56,7 @@ $result = mysqli_query($conn, $query);
 
 <body class="bg-blue-50 text-zinc-800 font-sans">
     <div class="flex h-screen overflow-hidden">
-        <?php include 'sidebar.php'; ?>
+        <?php include '../includes/sidebar.php'; ?>
         <main class="flex-1 overflow-y-auto">
             <header class="bg-white shadow-sm p-4 flex justify-between items-center px-8 border-b border-zinc-100">
                 <h1 class="text-xl font-black uppercase tracking-tight">Kategori <span

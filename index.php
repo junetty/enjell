@@ -1,14 +1,21 @@
 <?php
-include 'config.php';
+require_once __DIR__ . '/config/config.php';
 
 if (!isset($_SESSION['login'])) {
-    header("Location: login.php");
+    header("Location: auth/login.php");
     exit;
 }
 
 $user_id = $_SESSION['user_id'];
 $role = $_SESSION['role'];
 $filter_user = ($role === 'kasir') ? " AND user_id = '$user_id'" : "";
+
+// Ambil data user saat ini untuk foto profil di header
+$user_query = mysqli_query($conn, "SELECT nama_lengkap, foto FROM users WHERE id = '$user_id'");
+$user_data = mysqli_fetch_assoc($user_query);
+$user_nama = $user_data['nama_lengkap'] ?? $_SESSION['nama'];
+$user_foto = $user_data['foto'] ?? '';
+$user_foto_src = !empty($user_foto) ? 'uploads/' . $user_foto : 'https://ui-avatars.com/api/?name=' . urlencode($user_nama) . '&background=ec4899&color=fff';
 
 // 1. Ambil Pendapatan Hari Ini
 $query_income = mysqli_query($conn, "SELECT SUM(total_harga) as total FROM transactions WHERE DATE(tanggal_transaksi) = CURDATE() $filter_user");
@@ -22,8 +29,8 @@ $total_trans = mysqli_fetch_assoc($query_trans)['total'] ?? 0;
 $query_stok = mysqli_query($conn, "SELECT COUNT(*) as total FROM products WHERE stok < 10");
 $low_stock = mysqli_fetch_assoc($query_stok)['total'] ?? 0;
 
-// 4. Ambil Pelanggan Baru (Hari Ini Saja)
-$query_cust = mysqli_query($conn, "SELECT COUNT(*) as total FROM customers WHERE DATE(created_at) = CURDATE()");
+// 4. Ambil Pelanggan Hari Ini (Transaksi Unik)
+$query_cust = mysqli_query($conn, "SELECT COUNT(DISTINCT nama_pelanggan) as total FROM transactions WHERE DATE(tanggal_transaksi) = CURDATE() $filter_user");
 $new_cust = mysqli_fetch_assoc($query_cust)['total'] ?? 0;
 
 // 5. Ambil 4 Transaksi Terakhir
@@ -65,7 +72,7 @@ for ($i = 6; $i >= 0; $i--) {
 <body class="bg-blue-50 text-zinc-900 font-sans">
 
     <div class="flex h-screen overflow-hidden">
-        <?php include 'sidebar.php'; ?>
+        <?php include 'includes/sidebar.php'; ?>
 
         <!-- Main Content -->
         <main class="flex-1 overflow-y-auto">
@@ -78,13 +85,13 @@ for ($i = 6; $i >= 0; $i--) {
                     <p class="text-[10px] text-zinc-400 font-bold uppercase tracking-[0.2em] mt-0.5">Sistem Monitoring
                         Operasional</p>
                 </div>
-                <a href="profil.php" class="flex items-center space-x-4 hover:opacity-80 transition group">
+                <a href="pages/profil.php" class="flex items-center space-x-4 hover:opacity-80 transition group">
                     <div class="text-right hidden sm:block">
                         <p class="text-[10px] font-bold text-zinc-500 uppercase"><?php echo $_SESSION['role']; ?></p>
-                        <p class="text-sm font-bold text-zinc-900"><?php echo $_SESSION['nama']; ?></p>
+                        <p class="text-sm font-bold text-zinc-900"><?php echo htmlspecialchars($user_nama); ?></p>
                     </div>
-                    <img src="https://ui-avatars.com/api/?name=<?php echo urlencode($_SESSION['nama']); ?>&background=ec4899&color=fff"
-                        class="w-10 h-10 rounded-xl border border-zinc-200 shadow-sm group-hover:scale-110 transition duration-500">
+                    <img src="<?php echo $user_foto_src; ?>"
+                        class="w-10 h-10 rounded-xl border border-zinc-200 shadow-sm group-hover:scale-110 transition duration-500 object-cover">
                 </a>
             </header>
 
@@ -111,7 +118,7 @@ for ($i = 6; $i >= 0; $i--) {
                         <div class="flex justify-between items-center mb-6">
                             <h2 class="text-sm font-black uppercase tracking-widest text-zinc-400 italic">Live <span
                                     class="text-blue-500">Transactions</span></h2>
-                            <a href="transaksi.php"
+                            <a href="pages/transaksi.php"
                                 class="text-[10px] font-black text-zinc-400 hover:text-pink-500 transition uppercase tracking-widest">View
                                 All</a>
                         </div>
@@ -125,7 +132,7 @@ for ($i = 6; $i >= 0; $i--) {
                                         <i class="fas fa-receipt"></i>
                                     </div>
                                     <div>
-                                        <p class="font-bold text-xs text-zinc-800"><?php echo $row['no_invoice']; ?></p>
+                                        <p class="font-bold text-xs text-zinc-800"><?php echo htmlspecialchars($row['nama_pelanggan'] ?? 'Pelanggan'); ?> <span class="text-[9px] font-bold text-pink-500 ml-1.5"><?php echo $row['no_invoice']; ?></span></p>
                                         <p class="text-[10px] text-zinc-400 font-medium">
                                             <?php echo date('H:i', strtotime($row['tanggal_transaksi'])); ?> •
                                             <?php echo $row['metode_pembayaran']; ?></p>
@@ -144,7 +151,7 @@ for ($i = 6; $i >= 0; $i--) {
 
                 <!-- Right Column (Stats Sidebar) -->
                 <div class="lg:w-1/4 flex flex-col gap-6">
-                    <a href="transaksi.php"
+                    <a href="pages/transaksi.php"
                         class="bg-white p-6 rounded-[2rem] border border-zinc-200 shadow-sm flex flex-col items-center text-center transition-all hover:shadow-md group">
                         <p class="text-[10px] font-black text-zinc-400 uppercase tracking-widest mb-4">Daily Revenue</p>
                         <h3 class="text-2xl font-black text-zinc-900">Rp
@@ -155,7 +162,7 @@ for ($i = 6; $i >= 0; $i--) {
                         </div>
                     </a>
 
-                    <a href="transaksi.php"
+                    <a href="pages/transaksi.php"
                         class="bg-white p-6 rounded-[2rem] border border-zinc-200 shadow-sm flex items-center space-x-5 group transition-all hover:shadow-md">
                         <div
                             class="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center text-blue-500 text-lg group-hover:rotate-6 transition duration-500">
@@ -167,7 +174,7 @@ for ($i = 6; $i >= 0; $i--) {
                         </div>
                     </a>
 
-                    <a href="produk.php?filter=low_stock"
+                    <a href="pages/produk.php?filter=low_stock"
                         class="bg-white p-6 rounded-[2rem] border border-zinc-200 shadow-sm flex items-center space-x-5 transition-all hover:shadow-md group">
                         <div
                             class="w-12 h-12 bg-pink-50 rounded-xl flex items-center justify-center text-pink-500 text-lg group-hover:scale-110 transition">
@@ -180,22 +187,21 @@ for ($i = 6; $i >= 0; $i--) {
                         </div>
                     </a>
 
-                    <div
-                        class="bg-white p-6 rounded-[2rem] border border-zinc-200 shadow-sm flex items-center space-x-5 transition-all hover:shadow-md">
+                    <a href="pages/transaksi.php"
+                        class="bg-white p-6 rounded-[2rem] border border-zinc-200 shadow-sm flex items-center space-x-5 transition-all hover:shadow-md group">
                         <div
-                            class="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center text-blue-500 text-lg">
+                            class="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center text-blue-500 text-lg group-hover:scale-110 transition">
                             <i class="fas fa-users"></i>
                         </div>
                         <div>
-                            <p class="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Pelanggan Baru
-                                Hari Ini</p>
-                            <p class="text-lg font-black text-zinc-900">+<?php echo $new_cust; ?></p>
+                            <p class="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Pelanggan Hari Ini</p>
+                            <p class="text-lg font-black text-zinc-900"><?php echo $new_cust; ?> Orang</p>
                         </div>
-                    </div>
+                    </a>
 
                     <!-- Quick Action -->
                     <div class="mt-4">
-                        <a href="kasir.php"
+                        <a href="pages/kasir.php"
                             class="block w-full bg-pink-600 hover:bg-pink-700 text-white text-center py-4 rounded-2xl font-bold text-xs uppercase tracking-widest transition shadow-md shadow-pink-200">
                             Mulai Transaksi
                         </a>

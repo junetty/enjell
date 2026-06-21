@@ -1,9 +1,9 @@
 <?php
-include 'config.php';
+require_once __DIR__ . '/../config/config.php';
 
 // Pastikan user sudah login
 if (!isset($_SESSION['login'])) {
-    header("Location: login.php");
+    header("Location: ../auth/login.php");
     exit;
 }
 
@@ -65,6 +65,9 @@ $query = "SELECT u.*, COUNT(t.id) as total_handle
           GROUP BY u.id 
           ORDER BY u.id DESC";
 $result = mysqli_query($conn, $query);
+if (!$result) {
+    die("Database query error (users): " . mysqli_error($conn));
+}
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -79,7 +82,7 @@ $result = mysqli_query($conn, $query);
 
 <body class="bg-blue-50 text-gray-800 font-sans">
     <div class="flex h-screen overflow-hidden">
-        <?php include 'sidebar.php'; ?>
+        <?php include '../includes/sidebar.php'; ?>
 
         <!-- Main Content -->
         <main class="flex-1 overflow-y-auto">
@@ -104,22 +107,22 @@ $result = mysqli_query($conn, $query);
 
             <div class="p-8">
                 <?php if (isset($_GET['status'])): ?>
-                    <div class="mb-6">
-                        <?php if ($_GET['status'] == 'deleted'): ?>
-                            <div
-                                class="bg-emerald-50 text-emerald-600 p-3 rounded-xl text-xs font-bold border border-emerald-100">
-                                <i class="fas fa-check-circle mr-2"></i> Pengguna berhasil dihapus!
-                            </div>
-                        <?php elseif ($_GET['status'] == 'self_delete_error'): ?>
-                            <div class="bg-rose-50 text-rose-600 p-3 rounded-xl text-xs font-bold border border-rose-100">
-                                <i class="fas fa-exclamation-circle mr-2"></i> Anda tidak bisa menghapus akun Anda sendiri!
-                            </div>
-                        <?php elseif (in_array($_GET['status'], ['added', 'updated'])): ?>
-                            <div class="bg-blue-50 text-blue-600 p-3 rounded-xl text-xs font-bold border border-blue-100">
-                                <i class="fas fa-info-circle mr-2"></i> Data pengguna berhasil diperbarui!
-                            </div>
-                        <?php endif; ?>
+                <div class="mb-6">
+                    <?php if ($_GET['status'] == 'deleted'): ?>
+                    <div
+                        class="bg-emerald-50 text-emerald-600 p-3 rounded-xl text-xs font-bold border border-emerald-100">
+                        <i class="fas fa-check-circle mr-2"></i> Pengguna berhasil dihapus!
                     </div>
+                    <?php elseif ($_GET['status'] == 'self_delete_error'): ?>
+                    <div class="bg-rose-50 text-rose-600 p-3 rounded-xl text-xs font-bold border border-rose-100">
+                        <i class="fas fa-exclamation-circle mr-2"></i> Anda tidak bisa menghapus akun Anda sendiri!
+                    </div>
+                    <?php elseif (in_array($_GET['status'], ['added', 'updated'])): ?>
+                    <div class="bg-blue-50 text-blue-600 p-3 rounded-xl text-xs font-bold border border-blue-100">
+                        <i class="fas fa-info-circle mr-2"></i> Data pengguna berhasil diperbarui!
+                    </div>
+                    <?php endif; ?>
+                </div>
                 <?php endif; ?>
 
                 <div class="bg-white rounded-[2rem] shadow-sm border border-zinc-200 overflow-hidden">
@@ -142,38 +145,38 @@ $result = mysqli_query($conn, $query);
                         </thead>
                         <tbody class="divide-y divide-zinc-50">
                             <?php while ($row = mysqli_fetch_assoc($result)): ?>
-                                <tr class="hover:bg-blue-50/30 transition">
-                                    <td class="px-6 py-4 text-sm font-bold text-pink-500"><?php echo $row['username']; ?>
-                                    </td>
-                                    <td class="px-6 py-4 text-sm font-semibold text-zinc-700">
-                                        <?php echo $row['nama_lengkap']; ?></td>
-                                    <td class="px-6 py-4 text-sm">
+                            <tr class="hover:bg-blue-50/30 transition">
+                                <td class="px-6 py-4 text-sm font-bold text-pink-500"><?php echo $row['username']; ?>
+                                </td>
+                                <td class="px-6 py-4 text-sm font-semibold text-zinc-700">
+                                    <?php echo $row['nama_lengkap']; ?></td>
+                                <td class="px-6 py-4 text-sm">
+                                    <span
+                                        class="px-3 py-1 <?php echo $row['role'] == 'admin' ? 'bg-indigo-50 text-indigo-500' : 'bg-zinc-100 text-zinc-500'; ?> rounded-full text-[9px] font-black uppercase tracking-widest">
+                                        <?php echo $row['role']; ?>
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 text-center">
+                                    <div class="inline-flex items-center space-x-1 bg-pink-50 px-2 py-1 rounded-lg">
                                         <span
-                                            class="px-3 py-1 <?php echo $row['role'] == 'admin' ? 'bg-indigo-50 text-indigo-500' : 'bg-zinc-100 text-zinc-500'; ?> rounded-full text-[9px] font-black uppercase tracking-widest">
-                                            <?php echo $row['role']; ?>
-                                        </span>
-                                    </td>
-                                    <td class="px-6 py-4 text-center">
-                                        <div class="inline-flex items-center space-x-1 bg-pink-50 px-2 py-1 rounded-lg">
-                                            <span
-                                                class="text-[10px] font-black text-pink-500"><?php echo $row['total_handle']; ?></span>
-                                            <i class="fas fa-receipt text-[8px] text-pink-300"></i>
-                                        </div>
-                                    </td>
-                                    <td class="px-6 py-4 text-sm text-center">
-                                        <div class="flex justify-center space-x-4">
-                                            <button onclick='openModal("edit", <?php echo json_encode($row); ?>)'
-                                                class="text-blue-400 hover:text-blue-600 transition">
-                                                <i class="fas fa-edit"></i>
-                                            </button>
-                                            <a href="users.php?delete=<?php echo $row['id']; ?>"
-                                                onclick="return confirm('Hapus pengguna ini?')"
-                                                class="text-rose-300 hover:text-rose-500 transition">
-                                                <i class="fas fa-trash"></i>
-                                            </a>
-                                        </div>
-                                    </td>
-                                </tr>
+                                            class="text-[10px] font-black text-pink-500"><?php echo $row['total_handle']; ?></span>
+                                        <i class="fas fa-receipt text-[8px] text-pink-300"></i>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 text-sm text-center">
+                                    <div class="flex justify-center space-x-4">
+                                        <button onclick='openModal("edit", <?php echo json_encode($row); ?>)'
+                                            class="text-blue-400 hover:text-blue-600 transition">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <a href="users.php?delete=<?php echo $row['id']; ?>"
+                                            onclick="return confirm('Hapus pengguna ini?')"
+                                            class="text-rose-300 hover:text-rose-500 transition">
+                                            <i class="fas fa-trash"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
                             <?php endwhile; ?>
                         </tbody>
                     </table>
@@ -230,32 +233,32 @@ $result = mysqli_query($conn, $query);
     </div>
 
     <script>
-        function openModal(action, data = null) {
-            document.getElementById('userModal').classList.remove('hidden');
-            document.getElementById('userModal').classList.add('flex');
-            document.getElementById('modalAction').value = action;
-            if (action === 'edit') {
-                document.getElementById('modalTitle').innerText = 'Edit Pengguna';
-                document.getElementById('userId').value = data.id;
-                document.getElementById('inputNama').value = data.nama_lengkap;
-                document.getElementById('inputUsername').value = data.username;
-                document.getElementById('inputRole').value = data.role;
-                document.getElementById('inputPassword').placeholder = "Kosongkan jika tidak ganti";
-                document.getElementById('inputPassword').required = false;
-            } else {
-                document.getElementById('modalTitle').innerText = 'Tambah User';
-                document.getElementById('userId').value = '';
-                document.getElementById('inputNama').value = '';
-                document.getElementById('inputUsername').value = '';
-                document.getElementById('inputPassword').placeholder = "";
-                document.getElementById('inputPassword').required = true;
-            }
+    function openModal(action, data = null) {
+        document.getElementById('userModal').classList.remove('hidden');
+        document.getElementById('userModal').classList.add('flex');
+        document.getElementById('modalAction').value = action;
+        if (action === 'edit') {
+            document.getElementById('modalTitle').innerText = 'Edit Pengguna';
+            document.getElementById('userId').value = data.id;
+            document.getElementById('inputNama').value = data.nama_lengkap;
+            document.getElementById('inputUsername').value = data.username;
+            document.getElementById('inputRole').value = data.role;
+            document.getElementById('inputPassword').placeholder = "Kosongkan jika tidak ganti";
+            document.getElementById('inputPassword').required = false;
+        } else {
+            document.getElementById('modalTitle').innerText = 'Tambah User';
+            document.getElementById('userId').value = '';
+            document.getElementById('inputNama').value = '';
+            document.getElementById('inputUsername').value = '';
+            document.getElementById('inputPassword').placeholder = "";
+            document.getElementById('inputPassword').required = true;
         }
+    }
 
-        function closeModal() {
-            document.getElementById('userModal').classList.add('hidden');
-            document.getElementById('userModal').classList.remove('flex');
-        }
+    function closeModal() {
+        document.getElementById('userModal').classList.add('hidden');
+        document.getElementById('userModal').classList.remove('flex');
+    }
     </script>
 </body>
 

@@ -1,8 +1,8 @@
 <?php
-include 'config.php';
+require_once __DIR__ . '/../config/config.php';
 
 if (isset($_SESSION['login'])) {
-    header("Location: index.php");
+    header("Location: ../index.php");
     exit;
 }
 
@@ -16,8 +16,10 @@ if (isset($_POST['register'])) {
 
     // Cek apakah username sudah ada
     $check = mysqli_query($conn, "SELECT id FROM users WHERE username = '$username'");
-    if (mysqli_num_rows($check) > 0) {
+    if ($check && mysqli_num_rows($check) > 0) {
         $error = "Username sudah digunakan!";
+    } elseif (!$check) {
+        $error = "Kesalahan database: " . mysqli_error($conn);
     } else {
         // Insert user baru dengan role default 'kasir'
         // Catatan: Sebaiknya gunakan password_hash() untuk keamanan lebih lanjut
@@ -59,17 +61,17 @@ if (isset($_POST['register'])) {
         </div>
 
         <?php if ($success): ?>
-            <div
-                class="bg-emerald-50 text-emerald-600 border border-emerald-100 p-3 rounded-xl mb-4 text-[11px] text-center font-medium">
-                Pendaftaran berhasil! <a href="login.php" class="underline font-bold">Silakan Login</a>
-            </div>
+        <div
+            class="bg-emerald-50 text-emerald-600 border border-emerald-100 p-3 rounded-xl mb-4 text-[11px] text-center font-medium">
+            Pendaftaran berhasil! <a href="login.php" class="underline font-bold">Silakan Login</a>
+        </div>
         <?php endif; ?>
 
         <?php if ($error): ?>
-            <div
-                class="bg-red-50 text-red-600 border border-red-100 p-3 rounded-xl mb-4 text-[11px] text-center font-medium">
-                <?php echo $error; ?>
-            </div>
+        <div
+            class="bg-red-50 text-red-600 border border-red-100 p-3 rounded-xl mb-4 text-[11px] text-center font-medium">
+            <?php echo $error; ?>
+        </div>
         <?php endif; ?>
 
         <form action="" method="POST" class="space-y-3.5">
@@ -109,19 +111,19 @@ if (isset($_POST['register'])) {
     </div>
 
     <script>
-        function togglePasswordVisibility(inputId, iconId) {
-            const passwordInput = document.getElementById(inputId);
-            const toggleIcon = document.getElementById(iconId);
-            if (passwordInput.type === 'password') {
-                passwordInput.type = 'text';
-                toggleIcon.classList.remove('fa-eye');
-                toggleIcon.classList.add('fa-eye-slash');
-            } else {
-                passwordInput.type = 'password';
-                toggleIcon.classList.remove('fa-eye-slash');
-                toggleIcon.classList.add('fa-eye');
-            }
+    function togglePasswordVisibility(inputId, iconId) {
+        const passwordInput = document.getElementById(inputId);
+        const toggleIcon = document.getElementById(iconId);
+        if (passwordInput.type === 'password') {
+            passwordInput.type = 'text';
+            toggleIcon.classList.remove('fa-eye');
+            toggleIcon.classList.add('fa-eye-slash');
+        } else {
+            passwordInput.type = 'password';
+            toggleIcon.classList.remove('fa-eye-slash');
+            toggleIcon.classList.add('fa-eye');
         }
+    }
     </script>
 </body>
 

@@ -1,5 +1,19 @@
 <?php
-include 'config.php';
+require_once __DIR__ . '/../config/config.php';
+
+// Pastikan user sudah login
+if (!isset($_SESSION['login'])) {
+    header("Location: ../auth/login.php");
+    exit;
+}
+
+$user_id = $_SESSION['user_id'];
+$user_query = mysqli_query($conn, "SELECT nama_lengkap, foto FROM users WHERE id = '$user_id'");
+$user_data = mysqli_fetch_assoc($user_query);
+$user_nama = $user_data['nama_lengkap'] ?? $_SESSION['nama'];
+$user_foto = $user_data['foto'] ?? '';
+$user_foto_src = !empty($user_foto) ? '../uploads/' . $user_foto : 'https://ui-avatars.com/api/?name=' . urlencode($user_nama) . '&background=ec4899&color=fff';
+
 // Ambil semua produk untuk pilihan di kasir
 $products = mysqli_query($conn, "SELECT p.*, c.nama_kategori FROM products p LEFT JOIN categories c ON p.category_id = c.id WHERE p.stok > 0");
 // Ambil daftar kategori untuk filter
@@ -21,7 +35,7 @@ $pay_info = mysqli_fetch_assoc($pay_query);
 
 <body class="bg-blue-50 text-zinc-800 font-sans">
     <div class="flex h-screen overflow-hidden">
-        <?php include 'sidebar.php'; ?>
+        <?php include '../includes/sidebar.php'; ?>
 
         <!-- Main Content -->
         <main class="flex-1 flex flex-col overflow-hidden pb-20 md:pb-0">
@@ -35,8 +49,9 @@ $pay_info = mysqli_fetch_assoc($pay_query);
                         class="font-bold text-black border-b border-dashed border-gray-400 focus:border-black outline-none w-48 px-1"
                         title="Masukkan nama pelanggan untuk Invoice">
                     <a href="profil.php" class="flex items-center space-x-2">
-                        <img id="kasirAvatar" src="https://ui-avatars.com/api/?name=<?php echo urlencode($_SESSION['nama']); ?>&background=ec4899&color=fff"
-                            class="w-10 h-10 rounded-full border hover:border-pink-500 transition">
+                        <img id="kasirAvatar"
+                            src="<?php echo $user_foto_src; ?>"
+                            class="w-10 h-10 rounded-full border hover:border-pink-500 transition object-cover">
                     </a>
                 </div>
             </header>
@@ -60,10 +75,10 @@ $pay_info = mysqli_fetch_assoc($pay_query);
                             <button onclick="filterCategory('all')"
                                 class="cat-btn active bg-pink-500 text-white px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition shadow-md whitespace-nowrap">Semua</button>
                             <?php while ($cat = mysqli_fetch_assoc($categories)): ?>
-                                <button onclick="filterCategory('<?php echo $cat['nama_kategori']; ?>')"
-                                    class="cat-btn bg-white text-zinc-400 border border-zinc-200 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-zinc-50 transition whitespace-nowrap">
-                                    <?php echo $cat['nama_kategori']; ?>
-                                </button>
+                            <button onclick="filterCategory('<?php echo $cat['nama_kategori']; ?>')"
+                                class="cat-btn bg-white text-zinc-400 border border-zinc-200 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-zinc-50 transition whitespace-nowrap">
+                                <?php echo $cat['nama_kategori']; ?>
+                            </button>
                             <?php endwhile; ?>
                         </div>
                     </div>
@@ -72,27 +87,27 @@ $pay_info = mysqli_fetch_assoc($pay_query);
                         id="productGrid">
                         <?php mysqli_data_seek($products, 0);
                         while ($p = mysqli_fetch_assoc($products)): ?>
-                            <div class="product-item bg-zinc-50 rounded-[2rem] p-4 border border-zinc-100 hover:border-pink-300 transition-all cursor-pointer group flex flex-col items-center text-center"
-                                data-nama="<?php echo strtolower($p['nama_produk']); ?>"
-                                data-kategori="<?php echo $p['nama_kategori']; ?>"
-                                onclick='addToCart(<?php echo json_encode($p); ?>)'>
-                                <div class="w-16 h-16 sm:w-20 sm:h-20 mb-3 relative">
-                                    <?php if ($p['foto']): 
-                                        $foto_src = (strpos($p['foto'], 'http') === 0) ? $p['foto'] : 'uploads/' . $p['foto'];
+                        <div class="product-item bg-zinc-50 rounded-[2rem] p-4 border border-zinc-100 hover:border-pink-300 transition-all cursor-pointer group flex flex-col items-center text-center"
+                            data-nama="<?php echo strtolower($p['nama_produk']); ?>"
+                            data-kategori="<?php echo $p['nama_kategori']; ?>"
+                            onclick='addToCart(<?php echo json_encode($p); ?>)'>
+                            <div class="w-16 h-16 sm:w-20 sm:h-20 mb-3 relative">
+                                <?php if ($p['foto']): 
+                                        $foto_src = (strpos($p['foto'], 'http') === 0) ? $p['foto'] : '../uploads/' . $p['foto'];
                                     ?>
-                                        <img src="<?php echo $foto_src; ?>"
-                                            class="w-full h-full object-cover rounded-2xl shadow-sm group-hover:scale-110 transition duration-500">
-                                    <?php else: ?>
-                                        <div
-                                            class="w-full h-full bg-white rounded-2xl flex items-center justify-center text-[8px] text-zinc-300 font-black uppercase border border-dashed border-zinc-200">
-                                            No Pic</div>
-                                    <?php endif; ?>
-                                </div>
-                                <h3 class="text-[10px] font-black text-zinc-800 uppercase tracking-tighter line-clamp-1">
-                                    <?php echo $p['nama_produk']; ?></h3>
-                                <p class="text-[10px] font-bold text-pink-500 mt-1">Rp
-                                    <?php echo number_format($p['harga'], 0, ',', '.'); ?></p>
+                                <img src="<?php echo $foto_src; ?>"
+                                    class="w-full h-full object-cover rounded-2xl shadow-sm group-hover:scale-110 transition duration-500">
+                                <?php else: ?>
+                                <div
+                                    class="w-full h-full bg-white rounded-2xl flex items-center justify-center text-[8px] text-zinc-300 font-black uppercase border border-dashed border-zinc-200">
+                                    No Pic</div>
+                                <?php endif; ?>
                             </div>
+                            <h3 class="text-[10px] font-black text-zinc-800 uppercase tracking-tighter line-clamp-1">
+                                <?php echo $p['nama_produk']; ?></h3>
+                            <p class="text-[10px] font-bold text-pink-500 mt-1">Rp
+                                <?php echo number_format($p['harga'], 0, ',', '.'); ?></p>
+                        </div>
                         <?php endwhile; ?>
                     </div>
 
@@ -131,7 +146,9 @@ $pay_info = mysqli_fetch_assoc($pay_query);
                             </select>
                         </div>
                         <!-- Kontainer Detail Pembayaran Non-Tunai -->
-                        <div id="paymentDetailsArea" class="hidden mt-4 p-4 rounded-2xl bg-zinc-50 border border-zinc-150 transition-all duration-300"></div>
+                        <div id="paymentDetailsArea"
+                            class="hidden mt-4 p-4 rounded-2xl bg-zinc-50 border border-zinc-150 transition-all duration-300">
+                        </div>
                         <div class="flex justify-between text-zinc-400 uppercase text-xs font-bold tracking-widest">
                             <span>Total Tagihan</span>
                             <span id="displayTotal" class="text-zinc-900 font-black text-2xl">Rp 0</span>
@@ -151,15 +168,17 @@ $pay_info = mysqli_fetch_assoc($pay_query);
                     </div>
 
                     <?php if ($_SESSION['role'] === 'kasir'): ?>
-                        <button id="btnProses" onclick="prosesTransaksi()"
-                            class="w-full bg-pink-600 text-white font-black py-5 rounded-2xl hover:bg-pink-700 transition shadow-2xl shadow-pink-500/30 mt-6 uppercase tracking-[0.2em] text-xs">
-                            Proses Transaksi
-                        </button>
+                    <button id="btnProses" onclick="prosesTransaksi()"
+                        class="w-full bg-pink-600 text-white font-black py-5 rounded-2xl hover:bg-pink-700 transition shadow-2xl shadow-pink-500/30 mt-6 uppercase tracking-[0.2em] text-xs">
+                        Proses Transaksi
+                    </button>
                     <?php else: ?>
-                        <div class="mt-6 p-4 bg-zinc-100 rounded-2xl text-center border border-zinc-200">
-                            <p class="text-[10px] font-black text-zinc-400 uppercase tracking-widest leading-none mb-1">Akses Terbatas</p>
-                            <p class="text-[9px] text-zinc-400 font-medium">Hanya akun Kasir yang dapat melakukan transaksi.</p>
-                        </div>
+                    <div class="mt-6 p-4 bg-zinc-100 rounded-2xl text-center border border-zinc-200">
+                        <p class="text-[10px] font-black text-zinc-400 uppercase tracking-widest leading-none mb-1">
+                            Akses Terbatas</p>
+                        <p class="text-[9px] text-zinc-400 font-medium">Hanya akun Kasir yang dapat melakukan transaksi.
+                        </p>
+                    </div>
                     <?php endif; ?>
                 </div>
             </div>
@@ -167,88 +186,83 @@ $pay_info = mysqli_fetch_assoc($pay_query);
     </div>
 
     <script>
-        let cart = [];
-        const cartTable = document.getElementById('cartTable');
-        const inputBayar = document.getElementById('inputBayar');
-        const kasirNameInput = document.getElementById('kasirName');
-        const metodePembayaran = document.getElementById('metodePembayaran');
-        const paymentInfo = <?php echo json_encode($pay_info); ?>;
+    let cart = [];
+    const cartTable = document.getElementById('cartTable');
+    const inputBayar = document.getElementById('inputBayar');
+    const kasirNameInput = document.getElementById('kasirName');
+    const metodePembayaran = document.getElementById('metodePembayaran');
+    const paymentInfo = <?php echo json_encode($pay_info); ?>;
 
-        function copyToClipboard(text) {
-            navigator.clipboard.writeText(text).then(() => {
-                alert('Nomor rekening berhasil disalin!');
-            }).catch(err => {
-                console.error('Gagal menyalin text: ', err);
-            });
-        }
-
-        // Update avatar saat nama diubah
-        kasirNameInput.addEventListener('input', function() {
-            const name = this.value.trim() || '<?php echo addslashes($_SESSION['nama']); ?>';
-            document.getElementById('kasirAvatar').src =
-                `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=ec4899&color=fff`;
+    function copyToClipboard(text) {
+        navigator.clipboard.writeText(text).then(() => {
+            alert('Nomor rekening berhasil disalin!');
+        }).catch(err => {
+            console.error('Gagal menyalin text: ', err);
         });
+    }
 
-        function filterCategory(category) {
-            const items = document.querySelectorAll('.product-item');
-            const buttons = document.querySelectorAll('.cat-btn');
+    // Copy to clipboard helper
 
-            buttons.forEach(btn => {
-                btn.classList.remove('active', 'bg-pink-500', 'text-white');
-                btn.classList.add('bg-white', 'text-zinc-400');
-            });
-            event.currentTarget.classList.add('active', 'bg-pink-500', 'text-white');
+    function filterCategory(category) {
+        const items = document.querySelectorAll('.product-item');
+        const buttons = document.querySelectorAll('.cat-btn');
 
-            items.forEach(item => {
-                if (category === 'all' || item.getAttribute('data-kategori') === category) {
-                    item.classList.remove('hidden');
-                } else {
-                    item.classList.add('hidden');
-                }
-            });
-        }
+        buttons.forEach(btn => {
+            btn.classList.remove('active', 'bg-pink-500', 'text-white');
+            btn.classList.add('bg-white', 'text-zinc-400');
+        });
+        event.currentTarget.classList.add('active', 'bg-pink-500', 'text-white');
 
-        function searchProduct(query) {
-            const items = document.querySelectorAll('.product-item');
-            items.forEach(item => {
-                const nama = item.getAttribute('data-nama');
-                if (nama.includes(query.toLowerCase())) {
-                    item.classList.remove('hidden');
-                } else {
-                    item.classList.add('hidden');
-                }
-            });
-        }
-
-        function addToCart(p) {
-            const existing = cart.find(item => item.id == p.id);
-            if (existing) {
-                if (existing.qty < p.stok) existing.qty++;
-                else alert('Stok terbatas!');
+        items.forEach(item => {
+            if (category === 'all' || item.getAttribute('data-kategori') === category) {
+                item.classList.remove('hidden');
             } else {
-                cart.push({
-                    id: p.id,
-                    nama: p.nama_produk,
-                    foto: p.foto,
-                    harga: parseInt(p.harga),
-                    qty: 1
-                });
+                item.classList.add('hidden');
             }
-            renderCart();
+        });
+    }
+
+    function searchProduct(query) {
+        const items = document.querySelectorAll('.product-item');
+        items.forEach(item => {
+            const nama = item.getAttribute('data-nama');
+            if (nama.includes(query.toLowerCase())) {
+                item.classList.remove('hidden');
+            } else {
+                item.classList.add('hidden');
+            }
+        });
+    }
+
+    function addToCart(p) {
+        const existing = cart.find(item => item.id == p.id);
+        if (existing) {
+            if (existing.qty < p.stok) existing.qty++;
+            else alert('Stok terbatas!');
+        } else {
+            cart.push({
+                id: p.id,
+                nama: p.nama_produk,
+                foto: p.foto,
+                harga: parseInt(p.harga),
+                qty: 1
+            });
         }
+        renderCart();
+    }
 
-        function renderCart() {
-            cartTable.innerHTML = '';
-            let total = 0;
-            cart.forEach((item, index) => {
-                const subtotal = item.harga * item.qty;
-                total += subtotal;
-                const isUrl = item.foto && item.foto.startsWith('http');
-                const imgTag = item.foto ?
-                    `<img src="${isUrl ? item.foto : 'uploads/' + item.foto}" class="w-8 h-8 rounded-lg object-cover inline-block mr-3 border border-zinc-100">` :
-                    `<div class="w-8 h-8 bg-zinc-100 rounded-lg inline-flex items-center justify-center mr-3 text-[8px] text-zinc-400 uppercase font-black">NA</div>`;
+    function renderCart() {
+        cartTable.innerHTML = '';
+        let total = 0;
+        cart.forEach((item, index) => {
+            const subtotal = item.harga * item.qty;
+            total += subtotal;
+            const isUrl = item.foto && item.foto.startsWith('http');
+            const imgTag = item.foto ?
+                `<img src="${isUrl ? item.foto : '../uploads/' + item.foto}" class="w-8 h-8 rounded-lg object-cover inline-block mr-3 border border-zinc-100">` :
+                `<div class="w-8 h-8 bg-zinc-100 rounded-lg inline-flex items-center justify-center mr-3 text-[8px] text-zinc-400 uppercase font-black">NA</div>`;
 
-                cartTable.innerHTML += `
+            cartTable.innerHTML += `
                     <tr class="border-b">
                         <td class="py-4 text-sm font-medium flex items-center">
                             ${imgTag}
@@ -262,41 +276,41 @@ $pay_info = mysqli_fetch_assoc($pay_query);
                         </td>
                     </tr>
                 `;
-            });
-            document.getElementById('displayTotal').innerText = 'Rp ' + total.toLocaleString();
-            updateKembalian();
-
-            // Jika metode non-tunai, update jumlah bayar otomatis saat isi keranjang berubah
-            if (metodePembayaran.value !== 'Tunai') {
-                inputBayar.value = total;
-                updateKembalian();
-            }
-        }
-
-        // Otomatisasi jumlah bayar jika memilih metode non-tunai
-        metodePembayaran.addEventListener('change', function() {
-            const total = cart.reduce((sum, item) => sum + (item.harga * item.qty), 0);
-            if (this.value !== 'Tunai') {
-                inputBayar.value = total;
-                inputBayar.readOnly = true; // Kunci input karena biasanya nominal digital adalah pas
-            } else {
-                inputBayar.value = '';
-                inputBayar.readOnly = false;
-            }
-            updateKembalian();
-            updatePaymentDetails();
         });
+        document.getElementById('displayTotal').innerText = 'Rp ' + total.toLocaleString();
+        updateKembalian();
 
-        function updatePaymentDetails() {
-            const val = metodePembayaran.value;
-            const area = document.getElementById('paymentDetailsArea');
-            
-            if (val === 'Tunai') {
-                area.classList.add('hidden');
-                area.innerHTML = '';
-            } else if (val === 'TF Bank') {
-                area.classList.remove('hidden');
-                area.innerHTML = `
+        // Jika metode non-tunai, update jumlah bayar otomatis saat isi keranjang berubah
+        if (metodePembayaran.value !== 'Tunai') {
+            inputBayar.value = total;
+            updateKembalian();
+        }
+    }
+
+    // Otomatisasi jumlah bayar jika memilih metode non-tunai
+    metodePembayaran.addEventListener('change', function() {
+        const total = cart.reduce((sum, item) => sum + (item.harga * item.qty), 0);
+        if (this.value !== 'Tunai') {
+            inputBayar.value = total;
+            inputBayar.readOnly = true; // Kunci input karena biasanya nominal digital adalah pas
+        } else {
+            inputBayar.value = '';
+            inputBayar.readOnly = false;
+        }
+        updateKembalian();
+        updatePaymentDetails();
+    });
+
+    function updatePaymentDetails() {
+        const val = metodePembayaran.value;
+        const area = document.getElementById('paymentDetailsArea');
+
+        if (val === 'Tunai') {
+            area.classList.add('hidden');
+            area.innerHTML = '';
+        } else if (val === 'TF Bank') {
+            area.classList.remove('hidden');
+            area.innerHTML = `
                     <div class="space-y-3">
                         <div class="flex items-center justify-between border-b border-zinc-100 pb-2">
                             <span class="text-[10px] font-black text-zinc-400 uppercase tracking-wider">Rekening Tujuan</span>
@@ -318,12 +332,12 @@ $pay_info = mysqli_fetch_assoc($pay_query);
                         </div>
                     </div>
                 `;
-            } else if (val === 'QRIS') {
-                area.classList.remove('hidden');
-                const imageSrc = paymentInfo.qris_image ? `uploads/${paymentInfo.qris_image}` : '';
-                
-                if (imageSrc) {
-                    area.innerHTML = `
+        } else if (val === 'QRIS') {
+            area.classList.remove('hidden');
+            const imageSrc = paymentInfo.qris_image ? `uploads/${paymentInfo.qris_image}` : '';
+
+            if (imageSrc) {
+                area.innerHTML = `
                         <div class="flex flex-col items-center">
                             <span class="text-[10px] font-black text-zinc-400 uppercase tracking-widest mb-3">Pindai QRIS</span>
                             <div class="relative group bg-white p-2 rounded-2xl border border-zinc-100 shadow-sm">
@@ -332,80 +346,80 @@ $pay_info = mysqli_fetch_assoc($pay_query);
                             <span class="text-[9px] text-zinc-400 mt-2 font-medium">Tunjukkan kode QR ke pelanggan</span>
                         </div>
                     `;
-                } else {
-                    area.innerHTML = `
+            } else {
+                area.innerHTML = `
                         <div class="flex flex-col items-center py-4 text-center">
                             <i class="fas fa-qrcode text-2xl text-zinc-300 mb-2"></i>
                             <span class="text-[10px] font-black text-zinc-400 uppercase tracking-widest">QRIS Belum Tersedia</span>
                             <span class="text-[9px] text-zinc-400 mt-1">Silakan unggah QRIS di halaman Profil</span>
                         </div>
                     `;
-                }
             }
         }
+    }
 
-        function removeItem(index) {
-            cart.splice(index, 1);
-            renderCart();
-        }
+    function removeItem(index) {
+        cart.splice(index, 1);
+        renderCart();
+    }
 
-        function updateKembalian() {
-            const total = cart.reduce((sum, item) => sum + (item.harga * item.qty), 0);
-            const bayar = parseInt(inputBayar.value) || 0;
-            const kembalian = Math.max(0, bayar - total);
-            document.getElementById('displayKembalian').innerText = 'Rp ' + kembalian.toLocaleString();
-        }
+    function updateKembalian() {
+        const total = cart.reduce((sum, item) => sum + (item.harga * item.qty), 0);
+        const bayar = parseInt(inputBayar.value) || 0;
+        const kembalian = Math.max(0, bayar - total);
+        document.getElementById('displayKembalian').innerText = 'Rp ' + kembalian.toLocaleString();
+    }
 
-        inputBayar.addEventListener('input', updateKembalian);
+    inputBayar.addEventListener('input', updateKembalian);
 
-        function prosesTransaksi() {
-            if (cart.length === 0) return alert('Keranjang masih kosong!');
-            const total = cart.reduce((sum, item) => sum + (item.harga * item.qty), 0);
-            const bayar = parseInt(inputBayar.value) || 0;
+    function prosesTransaksi() {
+        if (cart.length === 0) return alert('Keranjang masih kosong!');
+        const total = cart.reduce((sum, item) => sum + (item.harga * item.qty), 0);
+        const bayar = parseInt(inputBayar.value) || 0;
 
-            if (bayar < total) return alert('Uang bayar kurang!');
-            finalisasiTransaksi();
-        }
+        if (bayar < total) return alert('Uang bayar kurang!');
+        finalisasiTransaksi();
+    }
 
-        function finalisasiTransaksi() {
-            const total = cart.reduce((sum, item) => sum + (item.harga * item.qty), 0);
-            const bayar = parseInt(inputBayar.value) || 0;
+    function finalisasiTransaksi() {
+        const total = cart.reduce((sum, item) => sum + (item.harga * item.qty), 0);
+        const bayar = parseInt(inputBayar.value) || 0;
 
-            const kasirName = kasirNameInput.value || 'Pelanggan';
-            const metode = document.getElementById('metodePembayaran').value;
-            const btn = document.getElementById('btnProses');
-            btn.disabled = true;
-            btn.innerText = 'MEMPROSES...';
+        const kasirName = kasirNameInput.value || 'Pelanggan';
+        const metode = document.getElementById('metodePembayaran').value;
+        const btn = document.getElementById('btnProses');
+        btn.disabled = true;
+        btn.innerText = 'MEMPROSES...';
 
-            fetch('simpan_transaksi.php', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        cart: cart,
-                        total: total,
-                        bayar: bayar,
-                        metode_pembayaran: metode,
-                        kasir_name: kasirName
-                    })
+        fetch('../actions/simpan_transaksi.php', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    cart: cart,
+                    total: total,
+                    bayar: bayar,
+                    metode_pembayaran: metode,
+                    kasir_name: kasirName
                 })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.status === 'success') {
-                        alert('Transaksi Berhasil! No Invoice: ' + data.invoice);
-                        location.reload();
-                    } else {
-                        alert('Gagal: ' + data.message);
-                        btn.disabled = false;
-                        btn.innerText = 'Proses Transaksi';
-                    }
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    alert('Terjadi kesalahan sistem.');
-                });
-        }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    alert('Transaksi Berhasil! No Invoice: ' + data.invoice);
+                    location.reload();
+                } else {
+                    alert('Gagal: ' + data.message);
+                    btn.disabled = false;
+                    btn.innerText = 'Proses Transaksi';
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Terjadi kesalahan sistem.');
+            });
+    }
     </script>
 </body>
 
